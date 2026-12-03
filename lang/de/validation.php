@@ -169,6 +169,9 @@ return [
         'household_info.all_children_live_constantly' => 'Leben alle Kinder ständig mit Ihnen zusammen?',
         'household_info.has_pets' => 'Haustiere',
         'household_info.pets_description' => 'Haustiere (Beschreibung)',
+        'household_info.has_car' => 'Auto im Haushalt',
+        'household_info.car_count' => 'Anzahl Autos',
+        'household_info.needs_parking' => 'Parkplatz',
         'household_info.remarks' => 'Bemerkungen',
 
         'children.*.position' => 'Kind',
@@ -239,6 +242,7 @@ return [
     'values' => [
         'household_info' => [
             'has_pets' => ['1' => 'Ja'],
+            'has_car' => ['1' => 'Ja'],
         ],
         'main_applicant' => [
             'nationality' => ['CH' => 'Schweiz'],

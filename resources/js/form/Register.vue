@@ -773,6 +773,47 @@
               @focus="removeError('household_info.pets_description')">
             </form-input>
           </form-group>
+          <div class="!col-span-12 !mt-15 md:!mt-30">
+            <h2>Autos im Haushalt</h2>
+            <div class="sm:grid sm:grid-cols-12 gap-30">
+              <form-group class="!col-span-12" :error="hasError('household_info.has_car')" :message="errorMessage('household_info.has_car')">
+                <form-label :error="hasError('household_info.has_car')">
+                  Verfügen Sie oder eine andere in den Haushalt einziehende Person über ein eigenes oder dauerhaft genutztes Auto (inkl. Leasing- und Geschäftsauto)?
+                </form-label>
+                <form-select v-model="form.household_info.has_car"
+                  :options="carOptions"
+                  :error="hasError('household_info.has_car')"
+                  @focus="removeError('household_info.has_car')">
+                </form-select>
+              </form-group>
+              <template v-if="form.household_info.has_car === true">
+                <form-group :error="hasError('household_info.car_count')" :message="errorMessage('household_info.car_count')">
+                  <form-label :error="hasError('household_info.car_count')">
+                    Anzahl Autos
+                  </form-label>
+                  <form-input type="number" min="1" v-model="form.household_info.car_count"
+                    :error="hasError('household_info.car_count')"
+                    @focus="removeError('household_info.car_count')">
+                  </form-input>
+                </form-group>
+                <form-group :error="hasError('household_info.needs_parking')" :message="errorMessage('household_info.needs_parking')">
+                  <form-label :error="hasError('household_info.needs_parking')">
+                    Sind Sie auf einen Parkplatz angewiesen?
+                  </form-label>
+                  <form-select v-model="form.household_info.needs_parking"
+                    :options="boolOptions"
+                    :error="hasError('household_info.needs_parking')"
+                    @focus="removeError('household_info.needs_parking')">
+                  </form-select>
+                </form-group>
+              </template>
+              <div class="col-span-full border-2 border-aqua bg-sky p-10 lg:p-20 mt-15 sm:mt-0">
+                <strong>Wichtige Hinweise:</strong><br>
+                Das Angebot an Abstell- und Einstellplätzen für Autos ist sehr begrenzt, es kann kein Parkplatz garantiert werden.<br>
+                Bei Siedlungen mit Mobilitätskonzept ist die dauerhafte Nutzung der Blauen Zone ausgeschlossen und es werden Haushalte ohne Auto bei der Wohnungsvergabe prioritär berücksichtigt.
+              </div>
+            </div>
+          </div>
           <form-group class="!col-span-12" :error="hasError('household_info.remarks')" :message="errorMessage('household_info.remarks')">
             <form-label :required="false" :error="hasError('household_info.remarks')">
               Bemerkungen
@@ -852,6 +893,12 @@ const yesNoOptions = [
   { label: 'Bitte wählen', value: null },
   { label: 'Ja', value: true },
   { label: 'Nein', value: false },
+];
+
+const carOptions = [
+  { label: 'Bitte wählen', value: null },
+  { label: 'Nein, der gesamte Haushalt verzichtet auf ein Auto', value: false },
+  { label: 'Ja', value: true },
 ];
 
 const debtOptions = [
@@ -951,6 +998,9 @@ export default {
           all_children_live_constantly: null,
           has_pets: null,
           pets_description: null,
+          has_car: null,
+          car_count: null,
+          needs_parking: null,
           remarks: null,
         },
         children: [],
@@ -972,6 +1022,7 @@ export default {
 
       boolOptions: yesNoOptions,
       boolOptionsDebt: debtOptions,
+      carOptions,
 
       routes: {
         authenticate: '/api/form/register/authenticate',
@@ -1186,6 +1237,7 @@ export default {
         coerceInt(payload.household_info.adults_count) || 1
       );
       payload.household_info.children_count = coerceInt(payload.household_info.children_count) ?? 0;
+      payload.household_info.car_count = coerceInt(payload.household_info.car_count);
       payload.household_info.total_persons =
         (payload.household_info.adults_count || 0) + (payload.household_info.children_count || 0);
 
@@ -1406,6 +1458,13 @@ export default {
     'form.household_info.has_pets'(value) {
       if (value !== true) {
         this.form.household_info.pets_description = null;
+      }
+    },
+
+    'form.household_info.has_car'(value) {
+      if (value !== true) {
+        this.form.household_info.car_count = null;
+        this.form.household_info.needs_parking = null;
       }
     },
   },

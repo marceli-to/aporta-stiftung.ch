@@ -124,6 +124,9 @@ class SubmitApplicationRequest extends FormRequest
 					'required_if:household_info.has_pets,true',
 					'not_regex:/\b(Hund|Hunde|Dog)\b/i',
 				],
+				'household_info.has_car' => ['required', 'boolean'],
+				'household_info.car_count' => ['nullable', 'required_if:household_info.has_car,true', 'integer', 'min:1', 'max:20'],
+				'household_info.needs_parking' => ['nullable', 'required_if:household_info.has_car,true', 'boolean'],
 				'household_info.remarks' => ['nullable', 'string', 'max:5000'],
 
 				'children' => ['present', 'array'],
