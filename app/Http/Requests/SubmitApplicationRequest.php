@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Http\Concerns\MatchesMasterPassword;
 use App\Rules\PhoneNumber;
+use App\Support\FormKeys;
 use Illuminate\Contracts\Validation\Validator as ValidatorContract;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -18,9 +19,9 @@ class SubmitApplicationRequest extends FormRequest
 
 	/**
 	 * Authorize the submit by verifying the X-Form-Token header against the
-	 * master password or any token from key.json. Tokens are not consumed
-	 * (the file is not mutated) — the backend forwarding job is the source
-	 * of truth for submissions in the new flow.
+	 * master password or an unused token from key.json. The code itself is
+	 * spent in FormController::store() once validation has passed, so a
+	 * visitor who fixes validation errors can submit again.
 	 *
 	 * In public mode (form.public) the gate is disabled and every submit
 	 * is authorized.
@@ -33,26 +34,21 @@ class SubmitApplicationRequest extends FormRequest
 
 		$token = $this->header('X-Form-Token');
 
-		if (!is_string($token) || $token === '') {
-			return false;
-		}
-
 		if ($this->matchesMasterPassword($token)) {
 			return true;
 		}
 
-		$key = json_decode(\Storage::disk('local')->get('key.json'), true);
-		if (!is_array($key)) {
-			return false;
-		}
+		return app(FormKeys::class)->isUnusedToken($token);
+	}
 
-		foreach ($key as $v) {
-			if (isset($v['token']) && hash_equals((string) $v['token'], $token)) {
-				return true;
-			}
-		}
-
-		return false;
+	/**
+	 * Whether this submit runs on a personal code from key.json (and so has
+	 * to spend it), as opposed to public mode or the master password.
+	 */
+	public function usesPersonalCode(): bool
+	{
+		return !config('form.public')
+			&& !$this->matchesMasterPassword($this->header('X-Form-Token'));
 	}
 
 	protected function failedAuthorization()

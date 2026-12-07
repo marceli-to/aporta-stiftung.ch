@@ -7,6 +7,7 @@ use App\Http\Requests\RegisterAuthRequest;
 use App\Http\Requests\SubmitApplicationRequest;
 use App\Jobs\ForwardApplicationToBackend;
 use App\Support\ApplicationStore;
+use App\Support\FormKeys;
 use Illuminate\Support\Str;
 
 class FormController extends Controller
@@ -19,10 +20,13 @@ class FormController extends Controller
 	 * submit via the X-Form-Token header; SubmitApplicationRequest::authorize()
 	 * verifies it so the form cannot be bypassed by hitting the API directly.
 	 *
+	 * Codes from key.json are single-use: spent codes are refused here, and
+	 * the code is spent on the first successful submit (see store()).
+	 *
 	 * FORM_MASTER_PASSWORD in .env acts as an override that is accepted
 	 * here and on submit without consuming an entry from key.json.
 	 */
-	public function authenticate(RegisterAuthRequest $request)
+	public function authenticate(RegisterAuthRequest $request, FormKeys $keys)
 	{
 		$password = $request->input('password');
 
@@ -30,12 +34,9 @@ class FormController extends Controller
 			return response()->json(['token' => config('form.master_password')]);
 		}
 
-		$key = json_decode(\Storage::disk('local')->get('key.json'), true);
-
-		foreach ($key as $k => $v) {
-			if ($v['password'] == $password && $v['used'] == false) {
-				return response()->json(['token' => $v['token']]);
-			}
+		$token = $keys->tokenForPassword($password);
+		if ($token !== null) {
+			return response()->json(['token' => $token]);
 		}
 
 		return response()->json(['error' => 'Unauthorized'], 401);
@@ -46,9 +47,15 @@ class FormController extends Controller
 	 * dispatch the forwarding job, and return immediately. Token validation
 	 * happens upstream in SubmitApplicationRequest::authorize().
 	 */
-	public function store(SubmitApplicationRequest $request, ApplicationStore $store)
+	public function store(SubmitApplicationRequest $request, ApplicationStore $store, FormKeys $keys)
 	{
 		$payload = $request->validated();
+
+		// Spend the personal code. authorize() already checked it, but only
+		// the locked consume decides when two submits race with one code.
+		if ($request->usesPersonalCode() && !$keys->consume($request->header('X-Form-Token'))) {
+			return response()->json(['error' => 'Unauthorized'], 401);
+		}
 
 		$payload['submission_id'] = (string) Str::ulid();
 		$payload['submitted_meta'] = [
